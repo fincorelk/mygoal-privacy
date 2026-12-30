@@ -38,6 +38,13 @@
         if (savedLang === 'si' || savedLang === 'en') {
           document.documentElement.setAttribute('data-lang', savedLang);
           document.documentElement.setAttribute('lang', savedLang);
+        } else if (savedLang && /^[a-z]{2}$/.test(savedLang)) {
+          document.documentElement.setAttribute('data-lang', savedLang);
+          document.documentElement.setAttribute('data-lang-mode', 'dyn');
+          document.documentElement.setAttribute('lang', savedLang);
+          if (savedLang === 'ar' || savedLang === 'ur' || savedLang === 'fa') {
+            document.documentElement.setAttribute('dir', 'rtl');
+          }
         }
       } catch (e) {}
     })();
@@ -850,9 +857,200 @@
       transform: translateY(0);
     }
 
-    /* Language visibility */
-    html[data-lang="en"] .lang-si { display: none !important; }
-    html[data-lang="si"] .lang-en { display: none !important; }
+    /* Language visibility (rich EN/SI blocks vs dynamic 28-language blocks) */
+    html[data-lang="en"] .lang-si,
+    html[data-lang="en"] .lang-dyn { display: none !important; }
+    html[data-lang="si"] .lang-en,
+    html[data-lang="si"] .lang-dyn { display: none !important; }
+    html[data-lang-mode="dyn"] .lang-en,
+    html[data-lang-mode="dyn"] .lang-si { display: none !important; }
+    html[data-lang-mode="dyn"] .keep-en .lang-en { display: inline !important; }
+    html[data-lang-mode="dyn"] .oss-list,
+    html[data-lang-mode="dyn"] #disclaimer .disclosure-box.amber,
+    html[data-lang-mode="dyn"] #licenses > p { display: none; }
+    html[data-lang-mode="dyn"] .lang-dyn { display: block; }
+    span.lang-dyn, a.lang-dyn { display: none; }
+    html[data-lang-mode="dyn"] span.lang-dyn { display: inline; }
+
+    /* RTL support for Arabic, Urdu, Persian */
+    html[dir="rtl"] .legal-card ul,
+    html[dir="rtl"] .legal-card ol { padding-left: 0; padding-right: 20px; }
+    html[dir="rtl"] .sec-card { text-align: right; }
+    html[dir="rtl"] .legal-head,
+    html[dir="rtl"] .section-head { direction: rtl; }
+    html[dir="rtl"] code { direction: ltr; unicode-bidi: embed; display: inline-block; }
+
+    /* Auto-detect banner */
+    .auto-banner {
+      margin-top: 16px;
+      padding: 10px 16px;
+      border-radius: 14px;
+      background: var(--chip-bg);
+      border: 1px solid var(--chip-border);
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+    }
+    .auto-banner.show { display: flex; }
+    .auto-banner-actions { display: flex; gap: 8px; align-items: center; }
+    .mini-btn {
+      appearance: none;
+      border: 1px solid var(--chip-border);
+      background: var(--glass-bg);
+      color: var(--chip-text);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 5px 11px;
+      border-radius: 9px;
+      cursor: pointer;
+    }
+    .mini-btn:hover { background: var(--glass-bg-hover); }
+    .mini-btn.ghost {
+      border-color: transparent;
+      background: transparent;
+      color: var(--text-muted);
+    }
+
+    /* Searchable 30-Language Picker Modal */
+    .lang-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 120;
+      background: rgba(2, 6, 23, 0.58);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+    }
+    .lang-modal-backdrop.open { display: flex; }
+    .lang-modal {
+      width: 100%;
+      max-width: 640px;
+      max-height: 84vh;
+      border-radius: 26px;
+      background: var(--glass-bg-strong);
+      backdrop-filter: blur(28px) saturate(170%);
+      -webkit-backdrop-filter: blur(28px) saturate(170%);
+      border: 1px solid var(--glass-border);
+      box-shadow: 0 30px 80px rgba(0, 0, 0, 0.45), var(--glass-highlight);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      direction: ltr;
+    }
+    .lang-modal-head {
+      padding: 18px 20px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      border-bottom: 1px solid var(--divider);
+    }
+    .lang-modal-head h3 {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 900;
+      color: var(--text);
+    }
+    .lang-modal-toolbar {
+      padding: 12px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      border-bottom: 1px solid var(--divider);
+    }
+    .lang-search {
+      flex: 1;
+      min-width: 180px;
+      appearance: none;
+      border: 1px solid var(--glass-border);
+      background: var(--glass-bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      font-size: 13.5px;
+      font-weight: 500;
+      padding: 9px 13px;
+      border-radius: 12px;
+      outline: none;
+    }
+    .lang-search:focus { border-color: var(--accent); }
+    .lang-search::placeholder { color: var(--text-muted); }
+    .lang-grid {
+      padding: 14px 20px 18px;
+      overflow-y: auto;
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+    .lang-option {
+      appearance: none;
+      border: 1px solid var(--glass-border);
+      background: var(--glass-bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      border-radius: 14px;
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+      text-align: left;
+      transition: background 0.16s, border-color 0.16s, transform 0.12s;
+    }
+    .lang-option:hover { background: var(--glass-bg-hover); transform: translateY(-1px); }
+    .lang-option.active {
+      background: var(--chip-bg);
+      border-color: var(--chip-border);
+    }
+    .lang-flag { font-size: 21px; line-height: 1; flex-shrink: 0; }
+    .lang-names { flex: 1; min-width: 0; }
+    .lang-native {
+      display: block;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .lang-eng {
+      display: block;
+      font-size: 11px;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .lang-check {
+      font-size: 13px;
+      font-weight: 900;
+      color: var(--chip-text);
+      flex-shrink: 0;
+    }
+    .lang-modal-foot {
+      padding: 10px 20px 14px;
+      border-top: 1px solid var(--divider);
+      font-size: 11.5px;
+      color: var(--text-muted);
+      text-align: center;
+    }
+    .auto-note {
+      margin-top: 14px;
+      font-size: 11.5px;
+      color: var(--text-muted);
+      text-align: center;
+    }
+    @media (max-width: 560px) {
+      .lang-grid { grid-template-columns: 1fr; }
+    }
 
     /* Responsive */
     @media (max-width: 900px) {
@@ -924,32 +1122,38 @@
         <a href="#features" data-nav="features">
           <span class="lang-en">Features</span>
           <span class="lang-si">විශේෂාංග</span>
+          <span class="lang-dyn" data-ui="featuresNav"></span>
         </a>
         <a href="#security" data-nav="security">
           <span class="lang-en">Security</span>
           <span class="lang-si">ආරක්ෂාව</span>
+          <span class="lang-dyn" data-ui="securityNav"></span>
         </a>
         <a href="#privacy" data-nav="privacy">
           <span class="lang-en">Privacy Policy</span>
           <span class="lang-si">පෞද්ගලිකත්වය</span>
+          <span class="lang-dyn" data-ui="privacyNav"></span>
         </a>
         <a href="#terms" data-nav="terms">
           <span class="lang-en">Terms</span>
           <span class="lang-si">කොන්දේසි</span>
+          <span class="lang-dyn" data-ui="termsNav"></span>
         </a>
         <a href="#disclaimer" data-nav="disclaimer">
           <span class="lang-en">Disclaimer</span>
           <span class="lang-si">වගකීම් ප්‍රකාශය</span>
+          <span class="lang-dyn" data-ui="disclaimerNav"></span>
         </a>
         <a href="#contact" data-nav="contact">
           <span class="lang-en">Contact</span>
           <span class="lang-si">සම්බන්ධ වන්න</span>
+          <span class="lang-dyn" data-ui="contactNav"></span>
         </a>
       </nav>
 
       <div class="controls">
-        <button id="langToggle" class="ctrl-btn" type="button" aria-label="Switch language">
-          🌐 <span id="langLabel">සිංහල</span>
+        <button id="langToggle" class="ctrl-btn" type="button" aria-label="Choose language" aria-haspopup="dialog" aria-expanded="false">
+          <span id="langFlag">🌐</span> <span id="langLabel">English</span> ▾
         </button>
         <button id="themeToggle" class="ctrl-btn" type="button" aria-label="Toggle light or dark theme">
           <span id="themeIcon">☀️</span>
@@ -958,17 +1162,26 @@
     </div>
 
     <nav class="mobile-nav" aria-label="Mobile Navigation">
-      <a href="#features" data-nav="features"><span class="lang-en">Features</span><span class="lang-si">විශේෂාංග</span></a>
-      <a href="#security" data-nav="security"><span class="lang-en">Security</span><span class="lang-si">ආරක්ෂාව</span></a>
-      <a href="#privacy" data-nav="privacy"><span class="lang-en">Privacy</span><span class="lang-si">පෞද්ගලිකත්වය</span></a>
-      <a href="#terms" data-nav="terms"><span class="lang-en">Terms</span><span class="lang-si">කොන්දේසි</span></a>
-      <a href="#disclaimer" data-nav="disclaimer"><span class="lang-en">Disclaimer</span><span class="lang-si">වගකීම්</span></a>
-      <a href="#licenses" data-nav="licenses"><span class="lang-en">Licenses</span><span class="lang-si">බලපත්‍ර</span></a>
-      <a href="#contact" data-nav="contact"><span class="lang-en">Contact</span><span class="lang-si">සම්බන්ධ</span></a>
+      <a href="#features" data-nav="features"><span class="lang-en">Features</span><span class="lang-si">විශේෂාංග</span><span class="lang-dyn" data-ui="featuresNav"></span></a>
+      <a href="#security" data-nav="security"><span class="lang-en">Security</span><span class="lang-si">ආරක්ෂාව</span><span class="lang-dyn" data-ui="securityNav"></span></a>
+      <a href="#privacy" data-nav="privacy"><span class="lang-en">Privacy</span><span class="lang-si">පෞද්ගලිකත්වය</span><span class="lang-dyn" data-ui="privacyNav"></span></a>
+      <a href="#terms" data-nav="terms"><span class="lang-en">Terms</span><span class="lang-si">කොන්දේසි</span><span class="lang-dyn" data-ui="termsNav"></span></a>
+      <a href="#disclaimer" data-nav="disclaimer"><span class="lang-en">Disclaimer</span><span class="lang-si">වගකීම්</span><span class="lang-dyn" data-ui="disclaimerNav"></span></a>
+      <a href="#licenses" data-nav="licenses"><span class="lang-en">Licenses</span><span class="lang-si">බලපත්‍ර</span><span class="lang-dyn" data-ui="licensesNav"></span></a>
+      <a href="#contact" data-nav="contact"><span class="lang-en">Contact</span><span class="lang-si">සම්බන්ධ</span><span class="lang-dyn" data-ui="contactNav"></span></a>
     </nav>
   </header>
 
   <main class="page-wrap">
+    <!-- Auto-detected language banner -->
+    <div id="autoBanner" class="auto-banner" role="status" aria-live="polite">
+      <span id="autoBannerText"></span>
+      <div class="auto-banner-actions">
+        <button id="autoBannerChange" class="mini-btn" type="button">Change</button>
+        <button id="autoBannerDismiss" class="mini-btn ghost" type="button">OK</button>
+      </div>
+    </div>
+
     <!-- Hero Section -->
     <section class="hero glass-card">
       <div class="hero-icon-wrap">
@@ -980,11 +1193,13 @@
           <span class="dot-live" aria-hidden="true"></span>
           <span class="lang-en">MY GOAL v1.3.42 &bull; Offline-First Personal Finance</span>
           <span class="lang-si">MY GOAL v1.3.42 &bull; Offline-First මූල්‍ය යෙදුම</span>
+          <span class="lang-dyn" data-ui="heroEyebrow"></span>
         </div>
 
         <h1>
           <span class="lang-en">Track Every Goal, Protect Every Record.</span>
           <span class="lang-si">ඔබේ සෑම ඉලක්කයක්ම හඹා යන්න, දත්ත උපරිමයෙන් සුරකින්න.</span>
+          <span class="lang-dyn" data-ui="heroTitle"></span>
         </h1>
 
         <p class="lead">
@@ -994,6 +1209,7 @@
           <span class="lang-si">
             <strong>Fincore LK</strong> වෙතින් හඳුන්වාදෙන <strong>MY GOAL</strong> මඟින් ඔබේ ආදායම්, වියදම්, අයවැය, ණය, බිල්පත්, බෙදාගත් බිල් (Split Bill) සහ ඉතිරි කිරීමේ ඉලක්ක AES-256 සංකේතනය කළ දේශීය දත්ත සමුදායක offline ලෙස කළමනාකරණය කරන්න.
           </span>
+          <span class="lang-dyn" data-ui="heroLead"></span>
         </p>
 
         <div class="pill-row">
@@ -1009,21 +1225,24 @@
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
             <span class="lang-en">Privacy Policy</span>
             <span class="lang-si">පෞද්ගලිකත්ව ප්‍රතිපත්තිය</span>
+            <span class="lang-dyn" data-core="privacyPolicy"></span>
           </a>
           <a class="btn btn-secondary" href="#security">
             <span class="lang-en">Security Architecture</span>
             <span class="lang-si">ආරක්ෂක ව්‍යුහය</span>
+            <span class="lang-dyn" data-core="securityOverview"></span>
           </a>
           <a class="btn btn-secondary" href="mailto:fincorelk@gmail.com?subject=MY%20GOAL%20Support">
             <span class="lang-en">Contact Support</span>
             <span class="lang-si">සහාය සම්බන්ධ කරගන්න</span>
+            <span class="lang-dyn" data-ui="contactBtn"></span>
           </a>
         </div>
       </div>
     </section>
 
     <!-- Key App Metrics -->
-    <div class="stats-grid reveal">
+    <div class="stats-grid reveal keep-en">
       <div class="stat-card glass-card">
         <div class="stat-value">AES-256</div>
         <div class="stat-label"><span class="lang-en">SQLCipher Local Encryption</span><span class="lang-si">SQLCipher දේශීය සංකේතනය</span></div>
@@ -1046,13 +1265,13 @@
     <section id="features" class="block reveal">
       <div class="section-head">
         <div>
-          <div class="section-kicker"><span class="lang-en">Built For Real Life</span><span class="lang-si">සැබෑ ජීවිතයට සුදුසුයි</span></div>
-          <h2><span class="lang-en">Everything You Need in One App</span><span class="lang-si">එකම App එකක් තුළ සියල්ල</span></h2>
-          <p><span class="lang-en">Designed for everyday earners, families, students, freelancers, drivers, and small businesses.</span><span class="lang-si">සාමාන්‍ය පරිශීලකයින්, පවුල්, සිසුන්, රියදුරන්, freelancers සහ කුඩා ව්‍යාපාර සඳහාම නිර්මාණය කර ඇත.</span></p>
+          <div class="section-kicker keep-en"><span class="lang-en">Built For Real Life</span><span class="lang-si">සැබෑ ජීවිතයට සුදුසුයි</span></div>
+          <h2><span class="lang-en">Everything You Need in One App</span><span class="lang-si">එකම App එකක් තුළ සියල්ල</span><span class="lang-dyn" data-ui="featuresTitle"></span></h2>
+          <p class="keep-en"><span class="lang-en">Designed for everyday earners, families, students, freelancers, drivers, and small businesses.</span><span class="lang-si">සාමාන්‍ය පරිශීලකයින්, පවුල්, සිසුන්, රියදුරන්, freelancers සහ කුඩා ව්‍යාපාර සඳහාම නිර්මාණය කර ඇත.</span></p>
         </div>
       </div>
 
-      <div class="features-grid">
+      <div class="features-grid keep-en">
         <article class="feature-card glass-card">
           <div class="feat-icon feat-blue">💳</div>
           <h3><span class="lang-en">Multi-Account &amp; Currency</span><span class="lang-si">බහු ගිණුම් &amp; මුදල් ඒකක</span></h3>
@@ -1090,7 +1309,7 @@
         </article>
       </div>
 
-      <div class="modes-card glass-card">
+      <div class="modes-card glass-card keep-en">
         <h3><span class="lang-en">9 Tailored Lifestyle Modes</span><span class="lang-si">විවිධ ජීවන රටාවන්ට ගැළපෙන Modes 9 ක්</span></h3>
         <p><span class="lang-en">Automatically adapts categories, quick-add templates, starter bills, and net-profit tracking to match how you earn and spend.</span><span class="lang-si">ඔබේ ආදායම් සහ වියදම් රටාව අනුව categories, quick templates සහ starter bills ස්වයංක්‍රීයව සකස් වේ.</span></p>
         <div class="mode-pills">
@@ -1111,13 +1330,13 @@
     <section id="security" class="block reveal">
       <div class="section-head">
         <div>
-          <div class="section-kicker"><span class="lang-en">Security &amp; Encryption</span><span class="lang-si">ආරක්ෂාව &amp; සංකේතනය</span></div>
-          <h2><span class="lang-en">Your Data Stays Yours — By Architecture</span><span class="lang-si">ඔබේ දත්ත ඔබ සතුයි — නිර්මාණයෙන්ම</span></h2>
-          <p><span class="lang-en">Security isn’t a feature toggle in MY GOAL — it’s built into every layer of the database, device lock, and cloud backup.</span><span class="lang-si">දත්ත සමුදායේ සිට app lock සහ cloud backup දක්වා සෑම ස්ථරයක්ම උසස් ආරක්ෂක ප්‍රමිතීන්ට අනුව සකසා ඇත.</span></p>
+          <div class="section-kicker keep-en"><span class="lang-en">Security &amp; Encryption</span><span class="lang-si">ආරක්ෂාව &amp; සංකේතනය</span></div>
+          <h2><span class="lang-en">Your Data Stays Yours — By Architecture</span><span class="lang-si">ඔබේ දත්ත ඔබ සතුයි — නිර්මාණයෙන්ම</span><span class="lang-dyn" data-ui="securityTitle"></span></h2>
+          <p class="keep-en"><span class="lang-en">Security isn’t a feature toggle in MY GOAL — it’s built into every layer of the database, device lock, and cloud backup.</span><span class="lang-si">දත්ත සමුදායේ සිට app lock සහ cloud backup දක්වා සෑම ස්ථරයක්ම උසස් ආරක්ෂක ප්‍රමිතීන්ට අනුව සකසා ඇත.</span></p>
         </div>
       </div>
 
-      <div class="security-grid">
+      <div class="security-grid keep-en">
         <div class="sec-card glass-card">
           <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/><path d="M3 12c0 1.66 4 3 9 3s9-1.34 9-3"/></svg>
           <div>
@@ -1151,12 +1370,15 @@
         </div>
       </div>
 
+      <div id="dynSecurityCard" class="legal-card glass-card lang-dyn" style="margin-top:14px;"></div>
+
       <div class="never-bar glass-card">
         <div class="never-label">
           <span class="lang-en">MY GOAL NEVER requests access to:</span>
           <span class="lang-si">MY GOAL කිසිවිටෙක ඉල්ලා නොසිටින අවසර:</span>
+          <span class="lang-dyn" data-ui="neverAsks"></span>
         </div>
-        <div class="never-pills">
+        <div class="never-pills keep-en">
           <span class="never-pill">✕ SMS</span>
           <span class="never-pill">✕ <span class="lang-en">Contacts</span><span class="lang-si">සම්බන්ධතා</span></span>
           <span class="never-pill">✕ <span class="lang-en">Call Logs</span><span class="lang-si">ඇමතුම් ලොග්</span></span>
@@ -1169,9 +1391,9 @@
     <section class="block reveal">
       <div class="section-head">
         <div>
-          <div class="section-kicker"><span class="lang-en">Legal &amp; Compliance</span><span class="lang-si">නීතිමය &amp; අනුකූලතාව</span></div>
-          <h2><span class="lang-en">Official Policies &amp; Disclosures</span><span class="lang-si">නිල ප්‍රතිපත්ති &amp; නිවේදන</span></h2>
-          <p><span class="lang-en">Package ID: <code>com.fincore.mygoal</code> &bull; Developer: Fincore LK &bull; Effective Date: December 2026</span><span class="lang-si">Package ID: <code>com.fincore.mygoal</code> &bull; සංවර්ධක: Fincore LK &bull; ක්‍රියාත්මක දිනය: 2026 දෙසැම්බර්</span></p>
+          <div class="section-kicker keep-en"><span class="lang-en">Legal &amp; Compliance</span><span class="lang-si">නීතිමය &amp; අනුකූලතාව</span></div>
+          <h2><span class="lang-en">Official Policies &amp; Disclosures</span><span class="lang-si">නිල ප්‍රතිපත්ති &amp; නිවේදන</span><span class="lang-dyn" data-ui="legalTitle"></span></h2>
+          <p class="keep-en"><span class="lang-en">Package ID: <code>com.fincore.mygoal</code> &bull; Developer: Fincore LK &bull; Effective Date: December 2026</span><span class="lang-si">Package ID: <code>com.fincore.mygoal</code> &bull; සංවර්ධක: Fincore LK &bull; ක්‍රියාත්මක දිනය: 2026 දෙසැම්බර්</span></p>
         </div>
       </div>
 
@@ -1182,9 +1404,9 @@
             <div class="legal-icon feat-emerald">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
             </div>
-            <h2><span class="lang-en">Privacy Policy</span><span class="lang-si">පෞද්ගලිකත්ව ප්‍රතිපත්තිය</span></h2>
+            <h2><span class="lang-en">Privacy Policy</span><span class="lang-si">පෞද්ගලිකත්ව ප්‍රතිපත්තිය</span><span class="lang-dyn" data-core="privacyPolicy"></span></h2>
           </div>
-          <span class="legal-meta"><span class="lang-en">Effective: December 2026</span><span class="lang-si">ක්‍රියාත්මක: 2026 දෙසැම්බර්</span></span>
+          <span class="legal-meta"><span class="lang-en">Effective: December 2026</span><span class="lang-si">ක්‍රියාත්මක: 2026 දෙසැම්බර්</span><span class="lang-dyn" data-ui="effective"></span></span>
         </div>
 
         <div class="lang-en">
@@ -1275,6 +1497,8 @@
           </div>
           <p>විමසීම් සඳහා: <a class="text-link" href="mailto:fincorelk@gmail.com">fincorelk@gmail.com</a></p>
         </div>
+
+        <div class="lang-dyn" id="dynPrivacy"></div>
       </article>
 
       <!-- Terms of Service -->
@@ -1284,7 +1508,7 @@
             <div class="legal-icon feat-blue">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
             </div>
-            <h2><span class="lang-en">Terms of Service</span><span class="lang-si">සේවා කොන්දේසි</span></h2>
+            <h2><span class="lang-en">Terms of Service</span><span class="lang-si">සේවා කොන්දේසි</span><span class="lang-dyn" data-core="termsOfService"></span></h2>
           </div>
           <span class="legal-meta">v1.3.42</span>
         </div>
@@ -1322,6 +1546,8 @@
           <h3>5. සම්බන්ධ කරගන්න</h3>
           <p><a class="text-link" href="mailto:fincorelk@gmail.com">fincorelk@gmail.com</a></p>
         </div>
+
+        <div class="lang-dyn" id="dynTerms"></div>
       </article>
 
       <!-- Financial Disclaimer -->
@@ -1331,9 +1557,9 @@
             <div class="legal-icon feat-amber">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
             </div>
-            <h2><span class="lang-en">Financial Disclaimer</span><span class="lang-si">මූල්‍ය වගකීම් ප්‍රකාශය</span></h2>
+            <h2><span class="lang-en">Financial Disclaimer</span><span class="lang-si">මූල්‍ය වගකීම් ප්‍රකාශය</span><span class="lang-dyn" data-core="financialDisclaimer"></span></h2>
           </div>
-          <span class="legal-meta"><span class="lang-en">Important Notice</span><span class="lang-si">වැදගත් නිවේදනය</span></span>
+          <span class="legal-meta"><span class="lang-en">Important Notice</span><span class="lang-si">වැදගත් නිවේදනය</span><span class="lang-dyn" data-ui="importantNotice"></span></span>
         </div>
 
         <div class="disclosure-box amber">
@@ -1358,6 +1584,8 @@
             <li><strong>නිල තහවුරු කිරීම:</strong> අවසන් මූල්‍ය තීරණ වලට පෙර සෑම විටම ඔබේ බැංකුවෙන් හෝ සුදුසුකම් ලත් උපදේශකයෙකුගෙන් තහවුරු කරගන්න.</li>
           </ul>
         </div>
+
+        <div class="lang-dyn" id="dynDisclaimer"></div>
       </article>
 
       <!-- Open-Source Licenses -->
@@ -1367,7 +1595,7 @@
             <div class="legal-icon feat-violet">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
             </div>
-            <h2><span class="lang-en">Open-Source Attributions &amp; Trademarks</span><span class="lang-si">විවෘත-මූලාශ්‍ර බලපත්‍ර</span></h2>
+            <h2><span class="lang-en">Open-Source Attributions &amp; Trademarks</span><span class="lang-si">විවෘත-මූලාශ්‍ර බලපත්‍ර</span><span class="lang-dyn" data-core="licenses"></span></h2>
           </div>
           <span class="legal-meta">MIT / Apache / BSD</span>
         </div>
@@ -1390,6 +1618,7 @@
           <span class="lang-en"><strong>Third-Party Trademarks:</strong> Uber, PickMe, HelaGo, bank names, and Google Drive belong to their respective owners. MY GOAL is independent and not affiliated with them.</span>
           <span class="lang-si"><strong>වෙළඳ ලකුණු:</strong> Uber, PickMe, HelaGo, බැංකු නම් සහ Google Drive අදාළ හිමිකරුවන්ගේ වෙළඳ ලකුණු වේ. MY GOAL ස්වාධීන යෙදුමකි.</span>
         </p>
+        <div class="lang-dyn" id="dynLicenses" style="margin-top: 14px;"></div>
       </article>
     </section>
 
@@ -1397,20 +1626,21 @@
     <section id="contact" class="block reveal">
       <div class="contact-card glass-card">
         <div class="contact-info">
-          <div class="section-kicker"><span class="lang-en">Support &amp; Inquiries</span><span class="lang-si">සහාය &amp; විමසීම්</span></div>
-          <h2><span class="lang-en">Need Help or Have a Privacy Question?</span><span class="lang-si">උදව් අවශ්‍යද? අප හා සම්බන්ධ වන්න</span></h2>
+          <div class="section-kicker keep-en"><span class="lang-en">Support &amp; Inquiries</span><span class="lang-si">සහාය &amp; විමසීම්</span></div>
+          <h2><span class="lang-en">Need Help or Have a Privacy Question?</span><span class="lang-si">උදව් අවශ්‍යද? අප හා සම්බන්ධ වන්න</span><span class="lang-dyn" data-ui="contactTitle"></span></h2>
           <p>
             <span class="lang-en">Reach out to the Fincore LK team for support, feedback, privacy inquiries, or data deletion requests. Tip: You can also share non-financial app diagnostics from <em>About MY GOAL</em> inside the app.</span>
             <span class="lang-si">සහාය, යෝජනා, පෞද්ගලිකත්ව විමසීම් හෝ දත්ත මකාදැමීමේ ඉල්ලීම් සඳහා Fincore LK කණ්ඩායම සමඟ සම්බන්ධ වන්න.</span>
+            <span class="lang-dyn" data-ui="contactDesc"></span>
           </p>
           <div class="contact-meta">Email: <code>fincorelk@gmail.com</code> &bull; Developer: Fincore LK (Sri Lanka)</div>
         </div>
         <div class="contact-actions">
           <a class="btn btn-primary" href="mailto:fincorelk@gmail.com?subject=MY%20GOAL%20Support%20(v1.3.42)">
-            ✉️ <span class="lang-en">Send Email</span><span class="lang-si">Email යවන්න</span>
+            ✉️ <span class="lang-en">Send Email</span><span class="lang-si">Email යවන්න</span><span class="lang-dyn" data-ui="sendEmail"></span>
           </a>
           <button id="copyEmailBtn" class="btn btn-secondary" type="button">
-            📋 <span class="lang-en">Copy Email</span><span class="lang-si">Email Copy කරන්න</span>
+            📋 <span class="lang-en">Copy Email</span><span class="lang-si">Email Copy කරන්න</span><span class="lang-dyn" data-ui="copyEmail"></span>
           </button>
         </div>
       </div>
@@ -1422,37 +1652,173 @@
         &copy; 2026 <strong>Fincore LK</strong>. All Rights Reserved. &bull;
         <span class="lang-en">Crafted in Sri Lanka 🇱🇰</span>
         <span class="lang-si">ශ්‍රී ලංකාවේ නිර්මාණය කරන ලදී 🇱🇰</span>
+        <span class="lang-dyn" data-ui="crafted"></span>
       </div>
       <div class="footer-links">
-        <a href="#top"><span class="lang-en">Back to Top</span><span class="lang-si">ඉහළට</span></a>
-        <a href="#privacy"><span class="lang-en">Privacy</span><span class="lang-si">පෞද්ගලිකත්වය</span></a>
-        <a href="#terms"><span class="lang-en">Terms</span><span class="lang-si">කොන්දේසි</span></a>
-        <a href="#security"><span class="lang-en">Security</span><span class="lang-si">ආරක්ෂාව</span></a>
+        <a href="#top"><span class="lang-en">Back to Top</span><span class="lang-si">ඉහළට</span><span class="lang-dyn" data-ui="backTop"></span></a>
+        <a href="#privacy"><span class="lang-en">Privacy</span><span class="lang-si">පෞද්ගලිකත්වය</span><span class="lang-dyn" data-ui="privacyNav"></span></a>
+        <a href="#terms"><span class="lang-en">Terms</span><span class="lang-si">කොන්දේසි</span><span class="lang-dyn" data-ui="termsNav"></span></a>
+        <a href="#security"><span class="lang-en">Security</span><span class="lang-si">ආරක්ෂාව</span><span class="lang-dyn" data-ui="securityNav"></span></a>
         <a href="mailto:fincorelk@gmail.com">fincorelk@gmail.com</a>
       </div>
     </footer>
+    <p id="autoNoteText" class="auto-note">Auto-detects country/language locally via browser settings &amp; anonymous country-code lookup (api.country.is); change anytime.</p>
   </main>
 
+  <!-- Searchable 30-Language Picker Modal -->
+  <div id="langModalBackdrop" class="lang-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="langModalTitle">
+    <div class="lang-modal">
+      <div class="lang-modal-head">
+        <h3 id="langModalTitle">Choose Language (30 Languages)</h3>
+        <button id="langModalClose" class="ctrl-btn" type="button" aria-label="Close">✕</button>
+      </div>
+      <div class="lang-modal-toolbar">
+        <input id="langSearch" class="lang-search" type="search" placeholder="Search language or country..." autocomplete="off" />
+        <button id="langAutoBtn" class="mini-btn" type="button">🌍 Auto-detect by Country</button>
+      </div>
+      <div id="langGrid" class="lang-grid" role="listbox" aria-label="Languages"></div>
+      <div id="langModalFoot" class="lang-modal-foot">
+        Detected region/language can be changed anytime. Preference is saved in your browser.
+      </div>
+    </div>
+  </div>
+
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="./locales.js"></script>
 
   <script>
     (function () {
       var html = document.documentElement;
+      var i18n = window.MYGOAL_I18N || { locales: [{ code: 'en', flag: '🇺🇸', nativeName: 'English', englishName: 'English' }, { code: 'si', flag: '🇱🇰', nativeName: 'සිංහල', englishName: 'Sinhala' }], core: {}, ui: {}, legal: {}, countryToLocale: {}, tzToCountry: {}, multilingualCountries: {} };
+      var localeMap = {};
+      (i18n.locales || []).forEach(function (l) { localeMap[l.code] = l; });
+
       var themeBtn = document.getElementById('themeToggle');
       var themeIcon = document.getElementById('themeIcon');
       var langBtn = document.getElementById('langToggle');
+      var langFlag = document.getElementById('langFlag');
       var langLabel = document.getElementById('langLabel');
       var copyBtn = document.getElementById('copyEmailBtn');
       var toast = document.getElementById('toast');
-      var toastTimer;
+      var autoBanner = document.getElementById('autoBanner');
+      var autoBannerText = document.getElementById('autoBannerText');
+      var autoBannerChange = document.getElementById('autoBannerChange');
+      var autoBannerDismiss = document.getElementById('autoBannerDismiss');
+      var autoNoteText = document.getElementById('autoNoteText');
 
-      // Initialize default language (English for OAuth/Play Store bots)
-      var initialLang = 'en';
-      try {
-        var savedLang = localStorage.getItem('mygoal-site-lang');
-        if (savedLang === 'si' || savedLang === 'en') initialLang = savedLang;
-      } catch (e) {}
-      html.setAttribute('data-lang', initialLang);
+      var modalBackdrop = document.getElementById('langModalBackdrop');
+      var modalTitle = document.getElementById('langModalTitle');
+      var modalClose = document.getElementById('langModalClose');
+      var langSearch = document.getElementById('langSearch');
+      var langAutoBtn = document.getElementById('langAutoBtn');
+      var langGrid = document.getElementById('langGrid');
+      var toastTimer;
+      var currentLang = 'en';
+
+      function escapeHtml(s) {
+        return String(s || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function formatInline(s) {
+        var esc = escapeHtml(s);
+        esc = esc.replace(/https:\/\/www\.googleapis\.com\/auth\/drive\.appdata/g, '<code>https://www.googleapis.com/auth/drive.appdata</code>');
+        esc = esc.replace(/\bappDataFolder\b/g, '<code>appDataFolder</code>');
+        esc = esc.replace(/fincorelk@gmail\.com/g, '<a class="text-link" href="mailto:fincorelk@gmail.com">fincorelk@gmail.com</a>');
+        return esc;
+      }
+
+      function renderLegalText(text) {
+        if (!text) return '';
+        var blocks = String(text).split(/\n\n+/);
+        var out = [];
+        blocks.forEach(function (blk) {
+          var lines = blk.split(/\n/).filter(Boolean);
+          if (!lines.length) return;
+          var listItems = [];
+          var pLines = [];
+          function flushList() {
+            if (listItems.length) {
+              out.push('<ul>' + listItems.map(function (it) { return '<li>' + formatInline(it) + '</li>'; }).join('') + '</ul>');
+              listItems = [];
+            }
+          }
+          function flushP() {
+            if (pLines.length) {
+              out.push('<p>' + pLines.map(formatInline).join('<br />') + '</p>');
+              pLines = [];
+            }
+          }
+          lines.forEach(function (line) {
+            var trimmed = line.trim();
+            if (/^[•\-]\s+/.test(trimmed)) {
+              flushP();
+              listItems.push(trimmed.replace(/^[•\-]\s+/, ''));
+            } else if (/^[\d\u0660-\u0669\u09E6-\u09EF]+[\.\u3001]\s+/.test(trimmed) && lines.length > 1 && line === lines[0]) {
+              flushList(); flushP();
+              out.push('<h3>' + formatInline(trimmed) + '</h3>');
+            } else {
+              flushList();
+              pLines.push(trimmed);
+            }
+          });
+          flushList(); flushP();
+        });
+        return out.join('');
+      }
+
+      function renderPrivacyBox(code) {
+        var ui = (i18n.ui && i18n.ui[code]) || i18n.ui.en || {};
+        var legalDoc = (i18n.legal && i18n.legal[code] && i18n.legal[code].privacy) || '';
+        var disclosure =
+          '<div class="disclosure-box">' +
+            '<div class="disclosure-title">🔐 ' + escapeHtml(ui.googleDisclosureTitle || 'Google API Limited Use Disclosure') + '</div>' +
+            '<p><code>https://www.googleapis.com/auth/drive.appdata</code> &bull; <code>appDataFolder</code></p>' +
+          '</div>';
+        var deleteBox =
+          '<div class="disclosure-box emerald">' +
+            '<div class="disclosure-title">🗑️ ' + escapeHtml(ui.deleteGuideTitle || 'Data Export & Deletion') + '</div>' +
+            '<p>PDF / CSV &bull; Settings &rarr; Clear All Data &bull; <a class="text-link" href="https://myaccount.google.com/permissions" target="_blank" rel="noopener noreferrer">myaccount.google.com/permissions</a></p>' +
+          '</div>';
+        return renderLegalText(legalDoc) + disclosure + deleteBox;
+      }
+
+      function renderDynSections(code) {
+        var ui = (i18n.ui && i18n.ui[code]) || i18n.ui.en || {};
+        var core = (i18n.core && i18n.core[code]) || i18n.core.en || {};
+        var legal = (i18n.legal && i18n.legal[code]) || i18n.legal.en || {};
+
+        document.querySelectorAll('[data-ui]').forEach(function (el) {
+          var key = el.getAttribute('data-ui');
+          if (ui[key]) el.textContent = ui[key];
+        });
+        document.querySelectorAll('[data-core]').forEach(function (el) {
+          var key = el.getAttribute('data-core');
+          if (core[key]) el.textContent = core[key];
+        });
+
+        var dynS = document.getElementById('dynSecurityCard');
+        var dynP = document.getElementById('dynPrivacy');
+        var dynT = document.getElementById('dynTerms');
+        var dynD = document.getElementById('dynDisclaimer');
+        var dynL = document.getElementById('dynLicenses');
+        if (dynS) {
+          dynS.innerHTML = '<h3>' + escapeHtml(core.securityOverview || 'Security & Encryption') + '</h3>' + renderLegalText(legal.security || '');
+        }
+        if (dynP) dynP.innerHTML = renderPrivacyBox(code);
+        if (dynT) dynT.innerHTML = renderLegalText(legal.terms || '');
+        if (dynD) {
+          dynD.innerHTML =
+            '<div class="disclosure-box amber"><div class="disclosure-title">⚠️ ' +
+            escapeHtml(ui.importantNotice || 'Important Notice') + '</div></div>' +
+            renderLegalText(legal.disclaimer || '');
+        }
+        if (dynL) dynL.innerHTML = renderLegalText(legal.licenses || '');
+      }
 
       function syncThemeIcon() {
         var isLight = html.getAttribute('data-theme') === 'light';
@@ -1461,24 +1827,232 @@
         if (meta) meta.setAttribute('content', isLight ? '#E0EAFC' : '#0F2027');
       }
 
-      function syncLangUI() {
-        var isSi = html.getAttribute('data-lang') === 'si';
-        html.setAttribute('lang', isSi ? 'si' : 'en');
-        langLabel.textContent = isSi ? 'English' : 'සිංහල';
-      }
-
       function showToast(msg) {
         toast.textContent = msg;
         toast.classList.add('show');
         clearTimeout(toastTimer);
         toastTimer = setTimeout(function () {
           toast.classList.remove('show');
-        }, 2400);
+        }, 2600);
+      }
+
+      function applyLanguage(code, opts) {
+        opts = opts || {};
+        if (!localeMap[code]) code = 'en';
+        currentLang = code;
+        var meta = localeMap[code];
+        var ui = (i18n.ui && i18n.ui[code]) || i18n.ui.en || {};
+
+        html.setAttribute('data-lang', code);
+        html.setAttribute('lang', code);
+        html.setAttribute('dir', meta.rtl ? 'rtl' : 'ltr');
+
+        if (code === 'en' || code === 'si') {
+          html.removeAttribute('data-lang-mode');
+        } else {
+          html.setAttribute('data-lang-mode', 'dyn');
+          renderDynSections(code);
+        }
+
+        if (langFlag) langFlag.textContent = meta.flag || '🌐';
+        if (langLabel) langLabel.textContent = meta.nativeName || code.toUpperCase();
+        if (modalTitle) modalTitle.textContent = (ui.pickerTitle || 'Choose Language') + ' (' + (i18n.locales ? i18n.locales.length : 30) + ')';
+        if (langSearch) langSearch.placeholder = ui.pickerSearch || 'Search language or country...';
+        if (langAutoBtn) langAutoBtn.textContent = '🌍 ' + (ui.autoReset || 'Auto-detect by Country');
+        if (autoNoteText && ui.autoNote) autoNoteText.textContent = ui.autoNote;
+        if (autoBannerChange) autoBannerChange.textContent = ui.changeBtn || 'Change';
+        if (autoBannerDismiss) autoBannerDismiss.textContent = ui.dismissBtn || 'OK';
+
+        if (opts.persist) {
+          try { localStorage.setItem('mygoal-site-lang', code); } catch (e) {}
+          hideAutoBanner();
+        }
+        renderLanguageGrid(langSearch ? langSearch.value : '');
+      }
+
+      function showAutoBanner(code, regionLabel) {
+        var meta = localeMap[code];
+        if (!meta || !autoBanner || !autoBannerText) return;
+        var ui = (i18n.ui && i18n.ui[code]) || i18n.ui.en || {};
+        var tpl = ui.autoBanner || 'Auto-detected: {flag} {name} ({region})';
+        autoBannerText.textContent = tpl
+          .replace('{flag}', meta.flag)
+          .replace('{name}', meta.nativeName)
+          .replace('{region}', regionLabel || meta.englishName);
+        autoBanner.classList.add('show');
+      }
+
+      function hideAutoBanner() {
+        if (autoBanner) autoBanner.classList.remove('show');
+      }
+
+      function renderLanguageGrid(query) {
+        if (!langGrid) return;
+        var q = String(query || '').trim().toLowerCase();
+        var list = (i18n.locales || []).filter(function (l) {
+          if (!q) return true;
+          return (
+            l.nativeName.toLowerCase().indexOf(q) !== -1 ||
+            l.englishName.toLowerCase().indexOf(q) !== -1 ||
+            l.code.toLowerCase().indexOf(q) !== -1 ||
+            (l.intlTag && l.intlTag.toLowerCase().indexOf(q) !== -1)
+          );
+        });
+        langGrid.innerHTML = list.map(function (l) {
+          var active = l.code === currentLang;
+          var rtlTag = l.rtl ? ' • RTL' : '';
+          return (
+            '<button type="button" class="lang-option' + (active ? ' active' : '') + '" role="option" aria-selected="' + active + '" data-lang-pick="' + escapeHtml(l.code) + '">' +
+              '<span class="lang-flag">' + escapeHtml(l.flag) + '</span>' +
+              '<span class="lang-names">' +
+                '<span class="lang-native">' + escapeHtml(l.nativeName) + '</span>' +
+                '<span class="lang-eng">' + escapeHtml(l.englishName + ' (' + l.code.toUpperCase() + rtlTag + ')') + '</span>' +
+              '</span>' +
+              (active ? '<span class="lang-check">✓</span>' : '') +
+            '</button>'
+          );
+        }).join('') || '<p style="grid-column:1/-1;text-align:center;color:var(--text-muted);font-size:13px;">No matching language found.</p>';
+
+        langGrid.querySelectorAll('[data-lang-pick]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            var code = btn.getAttribute('data-lang-pick');
+            applyLanguage(code, { persist: true });
+            closeModal();
+            var m = localeMap[code];
+            if (m) showToast(m.flag + ' ' + m.nativeName);
+          });
+        });
+      }
+
+      function openModal() {
+        if (!modalBackdrop) return;
+        modalBackdrop.classList.add('open');
+        langBtn.setAttribute('aria-expanded', 'true');
+        renderLanguageGrid('');
+        if (langSearch) {
+          langSearch.value = '';
+          setTimeout(function () { langSearch.focus(); }, 60);
+        }
+      }
+      function closeModal() {
+        if (!modalBackdrop) return;
+        modalBackdrop.classList.remove('open');
+        langBtn.setAttribute('aria-expanded', 'false');
+      }
+
+      // Resolve locale from country code with multilingual country disambiguation
+      function resolveLocaleForCountry(countryCode, browserLangs) {
+        var cc = String(countryCode || '').toUpperCase();
+        var langs = (browserLangs || []).map(function (b) { return String(b).toLowerCase().split('-')[0]; });
+        var multi = i18n.multilingualCountries && i18n.multilingualCountries[cc];
+        if (multi) {
+          // If Sri Lanka or Pakistan, prefer country's primary script unless browser specifically uses Tamil/etc.
+          for (var i = 0; i < langs.length; i++) {
+            if (multi.indexOf(langs[i]) !== -1 && localeMap[langs[i]]) {
+              if ((cc === 'LK' || cc === 'PK' || cc === 'PH') && langs[i] === 'en') {
+                // Keep country default unless user manually picks English
+                continue;
+              }
+              return langs[i];
+            }
+          }
+        }
+        var mapped = i18n.countryToLocale && i18n.countryToLocale[cc];
+        return (mapped && localeMap[mapped]) ? mapped : null;
+      }
+
+      function detectLocalLanguage() {
+        var navLangs = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || 'en'];
+        // 1) Timezone -> Country (zero-latency, works even on en-US OS in Sri Lanka/Japan/etc.)
+        var tz = '';
+        try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) {}
+        var tzCountry = i18n.tzToCountry && i18n.tzToCountry[tz];
+        if (tzCountry) {
+          var tzLang = resolveLocaleForCountry(tzCountry, navLangs);
+          if (tzLang) return { code: tzLang, country: tzCountry, source: 'timezone' };
+        }
+        // 2) Browser language directly (e.g. ja-JP, es-MX, pt-BR)
+        for (var i = 0; i < navLangs.length; i++) {
+          var parts = String(navLangs[i]).split('-');
+          var base = parts[0].toLowerCase();
+          if (localeMap[base] && base !== 'en') {
+            return { code: base, country: (parts[1] || base).toUpperCase(), source: 'browser' };
+          }
+        }
+        return { code: 'en', country: 'US', source: 'default' };
+      }
+
+      function checkIpCountryFallback(currentDetected) {
+        try {
+          var cached = sessionStorage.getItem('mygoal-geo-country');
+          if (cached) {
+            applyIpCountry(cached, currentDetected);
+            return;
+          }
+        } catch (e) {}
+        if (!window.fetch || !window.AbortController) return;
+        var ctrl = new AbortController();
+        var timer = setTimeout(function () { ctrl.abort(); }, 2500);
+        fetch('https://api.country.is/', { signal: ctrl.signal, credentials: 'omit' })
+          .then(function (r) { return r.ok ? r.json() : null; })
+          .then(function (data) {
+            clearTimeout(timer);
+            if (!data || !data.country) return;
+            var cc = String(data.country).toUpperCase();
+            try { sessionStorage.setItem('mygoal-geo-country', cc); } catch (e) {}
+            applyIpCountry(cc, currentDetected);
+          })
+          .catch(function () { clearTimeout(timer); });
+      }
+
+      function applyIpCountry(countryCode, currentDetected) {
+        // Respect manual choice made while fetch was in flight
+        try { if (localStorage.getItem('mygoal-site-lang')) return; } catch (e) {}
+        var navLangs = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || 'en'];
+        var ipLang = resolveLocaleForCountry(countryCode, navLangs);
+        if (!ipLang) return;
+        if (ipLang !== currentLang) {
+          applyLanguage(ipLang, { persist: false });
+          showAutoBanner(ipLang, countryCode);
+        } else if (ipLang !== 'en' && currentDetected && currentDetected.source !== 'ip') {
+          showAutoBanner(ipLang, countryCode);
+        }
+      }
+
+      function runAutoDetect(forceIp) {
+        var detected = detectLocalLanguage();
+        applyLanguage(detected.code, { persist: false });
+        if (detected.code !== 'en') {
+          showAutoBanner(detected.code, detected.country);
+        } else {
+          hideAutoBanner();
+        }
+        if (forceIp) {
+          try { sessionStorage.removeItem('mygoal-geo-country'); } catch (e) {}
+        }
+        checkIpCountryFallback(detected);
+      }
+
+      // Initialize language priority: URL ?lang= -> localStorage -> Auto-detect (Timezone + Browser + IP country)
+      var urlLang = '';
+      try {
+        var params = new URLSearchParams(window.location.search);
+        urlLang = (params.get('lang') || '').toLowerCase();
+      } catch (e) {}
+      var savedLang = '';
+      try { savedLang = localStorage.getItem('mygoal-site-lang') || ''; } catch (e) {}
+
+      if (urlLang && localeMap[urlLang]) {
+        applyLanguage(urlLang, { persist: false });
+      } else if (savedLang && localeMap[savedLang]) {
+        applyLanguage(savedLang, { persist: false });
+      } else {
+        runAutoDetect(false);
       }
 
       syncThemeIcon();
-      syncLangUI();
 
+      // Event bindings
       themeBtn.addEventListener('click', function () {
         var next = html.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
         html.setAttribute('data-theme', next);
@@ -1486,16 +2060,34 @@
         syncThemeIcon();
       });
 
-      langBtn.addEventListener('click', function () {
-        var next = html.getAttribute('data-lang') === 'si' ? 'en' : 'si';
-        html.setAttribute('data-lang', next);
-        try { localStorage.setItem('mygoal-site-lang', next); } catch (e) {}
-        syncLangUI();
+      langBtn.addEventListener('click', openModal);
+      modalClose.addEventListener('click', closeModal);
+      modalBackdrop.addEventListener('click', function (e) {
+        if (e.target === modalBackdrop) closeModal();
       });
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && modalBackdrop.classList.contains('open')) closeModal();
+      });
+      if (langSearch) {
+        langSearch.addEventListener('input', function () {
+          renderLanguageGrid(langSearch.value);
+        });
+      }
+      if (langAutoBtn) {
+        langAutoBtn.addEventListener('click', function () {
+          try { localStorage.removeItem('mygoal-site-lang'); } catch (e) {}
+          closeModal();
+          runAutoDetect(true);
+          var m = localeMap[currentLang];
+          if (m) showToast('🌍 ' + m.flag + ' ' + m.nativeName);
+        });
+      }
+      if (autoBannerChange) autoBannerChange.addEventListener('click', openModal);
+      if (autoBannerDismiss) autoBannerDismiss.addEventListener('click', hideAutoBanner);
 
       copyBtn.addEventListener('click', function () {
         var email = 'fincorelk@gmail.com';
-        var isSi = html.getAttribute('data-lang') === 'si';
+        var isSi = currentLang === 'si';
         if (navigator.clipboard && navigator.clipboard.writeText) {
           navigator.clipboard.writeText(email).then(function () {
             showToast(isSi ? 'Email copy කරගත්තා: ' + email : 'Copied: ' + email);
